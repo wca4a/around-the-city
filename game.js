@@ -413,16 +413,74 @@ function drawStuntDriver(driver,x,y,label){const base=stuntPose(driver.progress,
 function stuntPose(t,kind){const phase=((t+(kind==='bike'?5:0))%12+12)%12/12,x=245+phase*370,flight=Math.max(0,Math.min(1,(x-345)/150)),jump=x>=345&&x<=495?Math.sin(flight*Math.PI)*(kind==='bike'?100:65):0;return {x,y:(kind==='bike'?440:355)-jump,jump,phase}}
 function drawStuntJet(t,offset=0){const phase=((t/9+offset)%1+1)%1,x=190+phase*490,y=195+Math.sin(phase*Math.PI*2)*24;c.save();c.translate(x,y);c.rotate(Math.cos(phase*Math.PI*2)*.07);const shape=(points,color)=>{c.fillStyle=color;c.beginPath();points.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.closePath();c.fill();c.stroke()};for(let trail=0;trail<5;trail++)line([[-51-trail*16,-4],[-62-trail*16,-4]],'#c5cdd1',3);shape([[-12,-5],[-30,-40],[-20,-40],[17,-5]],'#9daebc');shape([[-32,-3],[-49,-24],[-40,-25],[-18,-3]],'#345b7d');shape([[-45,-7],[-21,-12],[24,-8],[52,0],[28,8],[-22,11],[-48,5]],'#d6dde0');shape([[-8,3],[-33,36],[-20,37],[21,5]],'#a8b8c4');shape([[-31,4],[-46,21],[-37,23],[-16,5]],'#345b7d');shape([[-36,-5],[-39,-27],[-31,-27],[-18,-5]],'#436c8e');shape([[12,-8],[24,-7],[34,-2],[11,-1]],'#6db4d4');line([[19,-7],[20,-1]],'#e7edf0',1);line([[-27,0],[5,0]],'#7c929f',1);rect(-45,-5,10,10,'#485560');circle(-44,0,3,'#edb86a');line([[34,0],[50,0]],'#758995',1);text('07',-8,-2,8,'#345b7d');c.restore()}
 function drawStuntMonster(t){drawMonsterTruck(stuntPose(t,'truck'),t)}
-function drawMonsterTruck(pose,t,paint='#ae443e',trim='#cf7160',number=7){c.save();c.translate(pose.x,pose.y);c.scale(pose.scale||1,pose.scale||1);c.rotate(reduced.matches?0:-pose.jump*.002);line([[-32,4],[30,4]],'#414a4d',5);for(const x of [-29,29]){line([[x,-15],[x-6,-9],[x+5,-4],[x-6,1],[x+4,6]],'#c3cbd0',3);line([[x-10,-13],[x+8,8]],'#555f64',2);circle(x,15,23,'#292e30');circle(x,15,16,'#444b4e');for(let n=0;n<12;n++){const a=n*Math.PI/6+(reduced.matches?0:t*3);line([[x+Math.cos(a)*18,15+Math.sin(a)*18],[x+Math.cos(a+.12)*22,15+Math.sin(a+.12)*22]],'#858a87',3)}circle(x,15,10,'#aeb8bc');circle(x,15,4,'#454e54');for(let n=0;n<5;n++){const a=n*Math.PI*2/5;circle(x+Math.cos(a)*6,15+Math.sin(a)*6,1.5,'#e1e3df')}}const shape=(points,color)=>{c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke()};shape([[-46,-24],[-19,-25],[-12,-45],[15,-45],[27,-25],[45,-23],[47,-10],[-46,-10]],paint);shape([[-10,-40],[11,-40],[20,-25],[-16,-25]],'#83b6cf');line([[3,-40],[3,-25]],'#384d59',3);rect(-42,-22,22,9,trim);line([[-45,-9],[46,-9]],'#d1d4c8',4);rect(36,-19,11,6,'#f8e5a2');rect(45,-12,7,5,'#9ba7a8');rect(-51,-13,6,5,'#d97c59');line([[26,-24],[26,-13]],'#732e30',1);line([[29,-18],[34,-18]],'#e0c7a5',2);line([[-18,-46],[18,-46]],'#3b4449',4);for(const x of [-12,0,12])circle(x,-48,3,'#f5dfa0');shape([[-18,-18],[-27,-25],[-22,-16],[-36,-22],[-30,-13]],'#efb857');text(number,10,-14,12,'#fff0cf');c.restore()}
+function drawMonsterTruck(pose,t,{
+  paint='#ae443e',trim='#cf7160',tire='#292e30',sidewall='#444b4e',decal,
+}={},number=7){
+  const scale=pose.scale??1,heading=pose.heading??1;
+  c.save();
+  c.translate(pose.x,pose.y);
+  c.scale(scale*heading,scale);
+  c.rotate(reduced.matches?0:-pose.jump*.002);
+  line([[-32,4],[30,4]],'#414a4d',5);
+  for(const x of [-29,29]){
+    line([[x,-15],[x-6,-9],[x+5,-4],[x-6,1],[x+4,6]],'#c3cbd0',3);
+    line([[x-10,-13],[x+8,8]],'#555f64',2);
+    circle(x,15,23,tire);
+    circle(x,15,17,sidewall);
+    for(let n=0;n<12;n++){
+      const a=n*Math.PI/6+(reduced.matches?0:t*3);
+      line([[x+Math.cos(a)*19,15+Math.sin(a)*19],[x+Math.cos(a+.12)*22,15+Math.sin(a+.12)*22]],'#c5c8bc',2.5);
+    }
+    circle(x,15,8,'#aeb8bc');
+    circle(x,15,3.6,'#454e54');
+  }
+  const shape=(points,color)=>{
+    c.fillStyle=color;c.beginPath();
+    points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.closePath();c.fill();c.stroke();
+  };
+  shape([[-46,-24],[-19,-25],[-12,-45],[15,-45],[27,-25],[45,-23],[47,-10],[-46,-10]],paint);
+  shape([[-10,-40],[11,-40],[20,-25],[-16,-25]],'#83b6cf');
+  line([[3,-40],[3,-25]],'#384d59',3);
+  if(decal){
+    line([[-44,-13],[44,-13]],trim,4);
+    for(const stripe of decal)line(stripe,trim,3);
+    line([[29,-23],[42,-20]],trim,3);
+  }else{
+    rect(-42,-22,22,9,trim);
+    shape([[-18,-18],[-27,-25],[-22,-16],[-36,-22],[-30,-13]],'#efb857');
+  }
+  line([[-45,-9],[46,-9]],'#d1d4c8',4);
+  rect(36,-19,11,6,'#f8e5a2');
+  rect(45,-12,7,5,'#9ba7a8');
+  rect(-51,-13,6,5,'#d97c59');
+  line([[26,-24],[26,-13]],'#732e30',1);
+  line([[29,-18],[34,-18]],'#e0c7a5',2);
+  line([[-18,-46],[18,-46]],'#3b4449',4);
+  for(const x of [-12,0,12])circle(x,-48,3,'#f5dfa0');
+  c.save();c.translate(13,-16);
+  if(heading<0)c.scale(-1,1);
+  text(number,0,0,12,'#fff0cf');
+  c.restore();c.restore();
+}
 function drawStuntRider(bike){c.save();c.translate(bike.x,bike.y);c.rotate(reduced.matches?0:-bike.jump*.003);line([[-12,-12],[-20,0],[-3,3]],'#344c65',7);line([[2,-13],[11,-3],[4,6]],'#476b8c',7);line([[-8,-18],[2,-35]],'#e1a74e',14);line([[1,-33],[12,-23],[24,-19]],'#e9b85f',6);line([[24,-19],[29,-18]],'#343b3d',5);line([[-3,3],[6,4]],'#343b3d',5);line([[4,6],[13,6]],'#343b3d',5);circle(4,-43,11,'#e7b344');rect(3,-48,13,8,'#374e60');line([[1,-36],[14,-36]],'#ece6d5',3);line([[-12,-25],[-1,-20]],'#fff0d2',3);c.restore()}
 function drawStuntShow(){rect(150,150,560,355,'#b9c9b2');rect(225,240,410,245,'#d7c6a2');text('STUNT SHOW',430,120,29);text('✈️   🚚   🏍️',430,145,22);for(const side of [170,665])for(let row=0;row<4;row++){rect(side-18,280+row*60,45,35,'#bfc4c4');person(side,292+row*60,0,false,['#d89a85','#83b6cf','#c9b4d6','#e5c870'][row])}for(const y of [365,450]){line([[240,y],[620,y]],'#947052',3);c.fillStyle='#a28b70';c.beginPath();c.moveTo(310,y);c.lineTo(345,y-35);c.lineTo(350,y);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(490,y);c.lineTo(495,y-35);c.lineTo(530,y);c.closePath();c.fill();c.stroke()}const showTime=reduced.matches?2:time;drawStuntMonster(showTime);const bike=stuntPose(showTime,'bike');drawCar({type:'motorcycle',x:bike.x,y:bike.y,color:'#83b6cf',speed:0,phase:showTime*8,face:1,tilt:reduced.matches?0:-bike.jump*.003});drawStuntRider(bike);drawStuntJet(showTime);drawStuntJet(showTime,.35);text('Watch from the seats · E / F to stand up',430,540,16);if(stuntDriver)drawStuntDriver(stuntDriver,p.x,p.y,'YOU');if(stuntWatching){drawFootballSpectator(p.x,p.y);text('YOU',p.x,p.y-45,13,'#267cb6')}}
 const monsterShowTrucks=[
-  {name:'Flame Fang',paint:'#b64136',trim:'#ef8b49'},
-  {name:'Blue Thunder',paint:'#36689b',trim:'#66a6d8'},
-  {name:'Green Crusher',paint:'#4e7941',trim:'#9abe65'},
+  {name:'Flame Fang',paint:'#b64136',trim:'#ffd16d',tire:'#8a3129',sidewall:'#e17740',
+    decal:[[[-42,-18],[-35,-23],[-28,-17],[-20,-23],[-12,-17],[-4,-22]]]},
+  {name:'Blue Thunder',paint:'#36689b',trim:'#d6f0ff',tire:'#264a8e',sidewall:'#61a8e2',
+    decal:[[[-40,-21],[-21,-21],[-28,-16],[-9,-20]]]},
+  {name:'Green Crusher',paint:'#4e7941',trim:'#daeb8c',tire:'#306044',sidewall:'#89bc61',
+    decal:[-42,-34,-26,-18].map(x=>[[x,-16],[x+5,-23]])},
+  {name:'Purple Vortex',paint:'#71488e',trim:'#e9bcff',tire:'#653280',sidewall:'#ad79d4',
+    decal:[[[-42,-23],[-35,-17],[-28,-23],[-21,-17],[-14,-23],[-7,-17]]]},
+  {name:'Sunset Stomper',paint:'#ab542c',trim:'#ffe082',tire:'#a05023',sidewall:'#efa34d',
+    decal:[[[-43,-23],[-5,-23]],[[-40,-18],[-8,-18]]]},
+  {name:'Pink Rocket',paint:'#a93468',trim:'#ffe1f2',tire:'#9c3169',sidewall:'#e787be',
+    decal:[-39,-29,-19].map(x=>[[x,-23],[x+6,-19],[x,-16]])},
 ];
 const monsterStadiumSnacks=[['🍿','popcorn'],['🍬','candy'],['🍭','cotton candy'],['🍕','pizza'],['🥤','Cola']];
-const monsterTruckTurn=6,dragonEntrance=monsterTruckTurn*monsterShowTrucks.length;
+const monsterTruckTurn=18,dragonEntrance=monsterTruckTurn*monsterShowTrucks.length;
 const dragonBreathTime=dragonEntrance+4,monsterShowEnd=dragonBreathTime+5;
 let monsterShowClock=0,monsterRemoteFlame=0;
 
@@ -443,7 +501,7 @@ function startMonsterShow(){
   monsterShowClock=0;
   monsterRemoteFlame=0;
   sitAtMonsterShow();
-  sayMonsterShow('Welcome to the monster truck stadium! First up, Flame Fang!');
+  sayMonsterShow('Welcome to the monster truck stadium! First up, '+monsterShowTrucks[0].name+'!');
 }
 function useMonsterDragonRemote(){
   if(monsterShowClock<dragonBreathTime){
@@ -525,6 +583,29 @@ function drawMonsterDragon(x,y,flame){
   }
   c.restore();
 }
+function stadiumTruckPose(elapsed,tunnelY){
+  const trackY=322,donutX=630,donutRadius=27,scale=.83;
+  if(elapsed<3){
+    const progress=elapsed/3;
+    return {x:202+100*progress,y:tunnelY+(trackY-tunnelY)*progress,jump:0,scale};
+  }
+  if(elapsed>=8&&elapsed<13){
+    const spin=-Math.PI/2+3*Math.PI*(elapsed-8)/5;
+    const face=-Math.sin(spin);
+    const heading=Math.sign(face||1)*Math.max(.38,Math.abs(face));
+    return {x:donutX+donutRadius*Math.cos(spin),y:trackY+11+11*Math.sin(spin),jump:0,scale,heading,donut:true};
+  }
+  const returning=elapsed>=13;
+  const progress=(elapsed-(returning?13:3))/5;
+  const x=returning?donutX-428*progress:302+(donutX-302)*progress;
+  const y=returning?trackY+22*Math.max(0,1-progress*5):trackY;
+  const rampStarts=returning?[277,427]:[363,513];
+  let jump=0;
+  for(const start of rampStarts){
+    if(x>start&&x<start+97)jump=55*Math.sin(Math.PI*(x-start)/97);
+  }
+  return {x,y:y-jump,jump,scale,heading:returning?-1:1};
+}
 function drawMonsterStadium(){
   const clock=monsterShowClock;
   const turn=Math.min(monsterShowTrucks.length,Math.floor(clock/monsterTruckTurn));
@@ -535,22 +616,28 @@ function drawMonsterStadium(){
   text(act,430,167,23,'#fff4d4');
   for(const [i,y] of tunnelYs.entries())drawMonsterTunnel(205,y,String(i+1));
   line([[243,379],[685,379]],'#a28b70',3);
-  for(const ramp of [335,485]){
-    c.beginPath();c.moveTo(ramp,357);c.lineTo(ramp+65,320);c.lineTo(ramp+65,357);c.closePath();
+  for(const ramp of [325,475]){
+    c.beginPath();c.moveTo(ramp,358);c.lineTo(ramp+32,330);c.lineTo(ramp+48,330);c.lineTo(ramp+80,358);c.closePath();
     c.fillStyle='#a98661';c.fill();c.stroke();
-    line([[ramp+13,352],[ramp+59,328]],'#efdbb5',3);
+    line([[ramp+10,352],[ramp+34,333],[ramp+46,333],[ramp+70,352]],'#efdbb5',3);
   }
   for(let i=0;i<turn;i++){
-    const truck=monsterShowTrucks[i],x=528+i*65;
-    drawMonsterTruck({x,y:221,jump:0,scale:.42},0,truck.paint,truck.trim,i+1);
+    const x=348+i*63;
+    drawMonsterTruck({x,y:212,jump:0,scale:.43},0,monsterShowTrucks[i],i+1);
   }
   if(turn<monsterShowTrucks.length){
-    const truck=monsterShowTrucks[turn],progress=(clock-turn*monsterTruckTurn)/monsterTruckTurn;
-    const x=202+progress*470,y=progress<.2?tunnelYs[turn]+(315-tunnelYs[turn])*progress/.2:315;
-    const lift=Math.max(0,Math.sin((x-376)/140*Math.PI));
-    const jump=x>376&&x<516?lift*68:0;
+    const elapsed=clock-turn*monsterTruckTurn;
+    const pose=stadiumTruckPose(elapsed,tunnelYs[turn%tunnelYs.length]);
     c.save();c.beginPath();c.rect(216,181,484,218);c.clip();
-    drawMonsterTruck({x,y:y-jump,jump,scale:.83},progress*16,truck.paint,truck.trim,turn+1);
+    if(pose.donut){
+      c.beginPath();c.ellipse(630,359,31,12,0,0,Math.PI*2);
+      c.strokeStyle='#8e735d';c.lineWidth=4;c.stroke();
+      if(!reduced.matches){
+        const dust=Math.sin(elapsed*5);
+        for(let i=0;i<4;i++)circle(pose.x-pose.heading*(16+i*9),pose.y+26+3*dust,5+i*2,'#e2c8a3');
+      }
+    }
+    drawMonsterTruck(pose,elapsed,monsterShowTrucks[turn],turn+1);
     c.restore();
   }else{
     const progress=Math.min(1,(clock-dragonEntrance)/4);
