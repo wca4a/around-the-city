@@ -484,10 +484,9 @@ const monsterCrushCars=[{x:538,paint:'#8eb6c9'},{x:450,paint:'#e1b653'},{x:362,p
 const monsterTunnelYs=[244,290,336],monsterCrushStart=13;
 const monsterTruckTurn=18,dragonEntrance=monsterTruckTurn*monsterShowTrucks.length;
 const dragonBreathTime=dragonEntrance+4,dragonChompStart=dragonBreathTime+3;
-const dragonChompCars=[{paint:'#daa83d',landingX:610},{paint:'#80aacc',landingX:669}];
-const dragonChompTurn=5.5,dragonSpitAt=3.55;
-const monsterShowEnd=dragonChompStart+dragonChompCars.length*dragonChompTurn+1;
-let monsterShowClock=0,monsterRemoteFlame=0;
+const dragonCarPaints=['#daa83d','#80aacc','#8db06d','#b994bc'];
+const dragonChompTurn=6.5,dragonSpitAt=3.55;
+let monsterShowClock=0,monsterRemoteFlame=0,monsterStageFlame=0;
 
 function atMonsterStadium(player){
   return player?.scene==='inside'&&player.currentBuilding?.name===monsterStadiumName;
@@ -505,6 +504,7 @@ function sitAtMonsterShow(){
 function startMonsterShow(){
   monsterShowClock=0;
   monsterRemoteFlame=0;
+  monsterStageFlame=0;
   sitAtMonsterShow();
   sayMonsterShow('Welcome to the monster truck stadium! First up, '+monsterShowTrucks[0].name+'!');
 }
@@ -518,13 +518,17 @@ function useMonsterDragonRemote(){
   monsterRemoteFlame=2.5;
   sound('bell');
 }
+function launchMonsterStageFire(){
+  monsterStageFlame=1.6;
+}
 function updateMonsterShow(dt){
   const here=scene==='inside'&&currentBuilding?.name===monsterStadiumName;
   if(!here&&!(twoPlayers&&atMonsterStadium(playerTwo)))return;
   const before=monsterShowClock;
-  monsterShowClock=Math.min(monsterShowEnd,before+dt);
+  monsterShowClock=before+dt;
   const chomp=dragonChompPose(monsterShowClock);
-  if(!chomp?.holding)monsterRemoteFlame=Math.max(0,monsterRemoteFlame-dt);
+  monsterRemoteFlame=Math.max(0,monsterRemoteFlame-dt);
+  monsterStageFlame=Math.max(0,monsterStageFlame-dt);
   for(let i=1;i<monsterShowTrucks.length;i++){
     const start=i*monsterTruckTurn;
     if(before<start&&monsterShowClock>=start)sayMonsterShow('Here comes '+monsterShowTrucks[i].name+'!');
@@ -540,13 +544,12 @@ function updateMonsterShow(dt){
     }
   }
   if(before<dragonEntrance&&monsterShowClock>=dragonEntrance)sayMonsterShow('And now, the giant metal dragon!');
-  if(before<dragonChompStart&&monsterShowClock>=dragonChompStart)sayMonsterShow('Watch the dragon chomp two stunt cars!');
+  if(before<dragonChompStart&&monsterShowClock>=dragonChompStart)sayMonsterShow('Here comes a whole line of stunt cars for the dragon!');
   if(chomp){
     const previous=before-dragonChompStart-chomp.index*dragonChompTurn;
     if(previous<2.4&&chomp.elapsed>=2.4)tone(155,.16,'triangle',.06,0,49);
     if(previous<dragonSpitAt&&chomp.elapsed>=dragonSpitAt)tone(318,.25,'triangle',.045,0,76);
   }
-  if(before<monsterShowEnd&&monsterShowClock>=monsterShowEnd)sound('success');
 }
 
 function drawMonsterTunnel(x,y,number){
@@ -571,18 +574,18 @@ function drawMonsterTunnel(x,y,number){
 }
 function dragonChompPose(clock){
   const timeSinceStart=clock-dragonChompStart;
+  if(timeSinceStart<0)return null;
   const index=Math.floor(timeSinceStart/dragonChompTurn);
-  const car=dragonChompCars[index];
-  if(!car)return null;
+  const paint=dragonCarPaints[index%dragonCarPaints.length];
   const elapsed=timeSinceStart-index*dragonChompTurn;
   const reach=elapsed<1.2?elapsed/1.2:Math.max(0,1-(elapsed-1.2)/1.2);
   const holding=elapsed>=1.2&&elapsed<dragonSpitAt;
   const chew=elapsed>=2.4&&elapsed<dragonSpitAt;
   const spit=Math.max(0,Math.min(1,(elapsed-dragonSpitAt)/1.5));
   const jaw=chew ? .21+.25*Math.abs(Math.sin((elapsed-2.4)*10)) : .58*reach;
-  return {car,index,elapsed,reach,holding,chew,spit,jaw};
+  return {paint,index,elapsed,reach,holding,chew,spit,jaw};
 }
-function drawMonsterDragon(x,y,flame,chomp){
+function drawMonsterDragon(x,y,flame,chomp,mouthFire){
   c.save();c.translate(x,y);
   const outline='#48545d',steel='#8da2af',light='#c8d3d7';
   line([[-24,-16],[-76,-31],[-112,-57]],outline,21);
@@ -611,12 +614,18 @@ function drawMonsterDragon(x,y,flame,chomp){
   c.rotate(.9*reach);
   const jaw=flame ? .37 : (chomp?.jaw??.12);
   plate([[7,6],[64,6],[61,14+36*jaw],[9,15]],'#444753');
+  if(mouthFire){
+    const flicker=reduced.matches?0:Math.sin(time*18)*4;
+    plate([[45,23],[51,12],[57,16],[63,4-flicker],[69,12],[78,7+flicker],[80,18],[87,14],[93,23],[79,26],[60,25]],'#ed8041');
+    plate([[56,22],[64,13],[69,18],[77,12],[84,22],[74,24]],'#ffdc64');
+    circle(89,5-flicker,2,'#f8b94d');
+  }
   if(chomp?.holding){
     c.save();
-    c.translate(66,20);
+    c.translate(70,22);
     c.rotate(-.9*reach);
     c.scale(.68,.68);
-    drawStuntCarBody(chomp.car.paint,chomp.chew ? .58 : 0);
+    drawStuntCarBody(chomp.paint,chomp.chew ? .28 : 0);
     c.restore();
   }
   c.save();
@@ -674,26 +683,40 @@ function drawStadiumCrushCar(car,amount){
     text('✦',car.x+9,y-29-puff,18,'#a96235');
   }
 }
-function drawDragonStuntCars(clock,chomp){
-  for(const [index,car] of dragonChompCars.entries()){
-    const elapsed=clock-dragonChompStart-index*dragonChompTurn;
-    const landingY=386+index*9;
-    let x,y,damage=0,tilt=0;
-    if(elapsed>=dragonChompTurn){
-      x=car.landingX;y=landingY;damage=.7;
-    }else if(chomp?.index===index&&elapsed>=dragonSpitAt){
-      const {spit}=chomp;
-      x=566+(car.landingX-566)*spit;
-      y=293+(landingY-293)*spit-49*Math.sin(Math.PI*spit);
-      damage=.7;
-      if(!reduced.matches)tilt=Math.sin(Math.PI*spit)*.7;
-    }else if((index===0||elapsed>=0)&&elapsed<1.2){
-      x=index===0?534:534+122*Math.max(0,1-elapsed/.9);
-      y=380;
-    }else continue;
-    c.save();c.translate(x,y);c.rotate(tilt);c.scale(.72,.72);
-    drawStuntCarBody(car.paint,damage);
-    c.restore();
+function drawDragonStuntCar(chomp){
+  if(chomp?.holding)return;
+  let x=534,y=380,damage=0,tilt=0;
+  if(chomp?.elapsed>=dragonSpitAt){
+    const {spit,elapsed}=chomp;
+    const rollOut=Math.max(0,(elapsed-dragonSpitAt-1.5)/(dragonChompTurn-dragonSpitAt-1.5));
+    x=566+80*spit+86*rollOut;
+    y=293+97*spit-49*Math.sin(Math.PI*spit);
+    damage=.7;
+    if(!reduced.matches)tilt=Math.sin(Math.PI*spit)*.7;
+  }else if(chomp?.index>0){
+    x+=198*Math.max(0,1-chomp.elapsed/.95);
+  }
+  c.save();c.translate(x,y);c.rotate(tilt);c.scale(.72,.72);
+  drawStuntCarBody(chomp?.paint??dragonCarPaints[0],damage);
+  c.restore();
+}
+function drawMonsterFireLaunchers(firing){
+  for(const [i,x] of [258,685].entries()){
+    rect(x-12,381,24,13,'#696560');
+    line([[x-8,384],[x+8,384]],'#ebc35f',3);
+    if(!firing)continue;
+    const height=reduced.matches?43:43+Math.sin(time*17+i)*8;
+    const flame=(width,tip,fill)=>{
+      c.fillStyle=fill;
+      c.beginPath();c.moveTo(x-width,381);
+      c.quadraticCurveTo(x-width-5,368,x-4,381-tip);
+      c.lineTo(x+2,369-tip);
+      c.quadraticCurveTo(x+width+6,364,x+width,381);
+      c.closePath();c.fill();
+    };
+    flame(12,height,'#e67738');
+    flame(6,height*.58,'#ffe291');
+    circle(x+8,362-height,2.5,'#efb64e');
   }
 }
 function stadiumTruckPose(elapsed,tunnelY){
@@ -733,10 +756,11 @@ function drawMonsterStadium(){
   const turn=Math.min(monsterShowTrucks.length,Math.floor(clock/monsterTruckTurn));
   const truck=monsterShowTrucks[turn],elapsed=clock-turn*monsterTruckTurn;
   const pose=truck?stadiumTruckPose(elapsed,monsterTunnelYs[turn%monsterTunnelYs.length]):null;
+  const chomp=dragonChompPose(clock);
   rect(153,140,554,263,'#dacaab');
   rect(160,145,540,33,'#475761');
   const trick=pose?.trick||(pose?.donut?'Donuts!':pose?.crush?'Car crush!':'');
-  const act=truck?truck.name+(trick?' · '+trick:''):(clock<monsterShowEnd?'Metal dragon finale':'Show complete!');
+  const act=truck?truck.name+(trick?' · '+trick:''):'Metal dragon finale';
   text(act,430,167,23,'#fff4d4');
   for(const [i,y] of monsterTunnelYs.entries())drawMonsterTunnel(205,y,String(i+1));
   line([[243,379],[685,379]],'#a28b70',3);
@@ -764,13 +788,16 @@ function drawMonsterStadium(){
     c.restore();
   }else{
     const progress=Math.min(1,(clock-dragonEntrance)/4);
-    const chomp=dragonChompPose(clock);
-    const flame=((clock>=dragonBreathTime&&clock<dragonChompStart)||monsterRemoteFlame>0)&&!chomp?.holding;
+    const remoteFire=monsterRemoteFlame>0;
+    const flame=((clock>=dragonBreathTime&&clock<dragonChompStart)||remoteFire)&&!chomp?.holding;
+    const mouthFire=chomp?.holding&&(chomp.chew||remoteFire);
     c.save();c.beginPath();c.rect(216,181,485,220);c.clip();
-    drawMonsterDragon(224+progress*223,343,flame,chomp);
-    drawDragonStuntCars(clock,chomp);
+    drawMonsterDragon(224+progress*223,343,flame,chomp,mouthFire);
+    drawDragonStuntCar(chomp);
     c.restore();
   }
+  const spitBurst=chomp&&chomp.elapsed>=dragonSpitAt&&chomp.elapsed<dragonSpitAt+.85;
+  drawMonsterFireLaunchers(monsterStageFlame>0||spitBurst);
   for(const y of [430,480]){
     rect(158,y-7,349,25,'#788f9f');
     for(let i=0;i<7;i++){
