@@ -797,7 +797,8 @@ function drawMonsterStadium(){
     c.restore();
   }
   const spitBurst=chomp&&chomp.elapsed>=dragonSpitAt&&chomp.elapsed<dragonSpitAt+.85;
-  drawMonsterFireLaunchers(monsterStageFlame>0||spitBurst);
+  const truckExitBurst=truck&&elapsed>=monsterTruckTurn-.85;
+  drawMonsterFireLaunchers(monsterStageFlame>0||spitBurst||truckExitBurst);
   for(const y of [430,480]){
     rect(158,y-7,349,25,'#788f9f');
     for(let i=0;i<7;i++){
