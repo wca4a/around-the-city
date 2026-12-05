@@ -420,7 +420,7 @@ function drawMonsterTruck(pose,t,{
   c.save();
   c.translate(pose.x,pose.y);
   c.scale(scale*heading,scale);
-  c.rotate(reduced.matches?0:-pose.jump*.002);
+  c.rotate(reduced.matches?0:pose.rotation??(-pose.jump*.002));
   line([[-32,4],[30,4]],'#414a4d',5);
   for(const x of [-29,29]){
     line([[x,-15],[x-6,-9],[x+5,-4],[x-6,1],[x+4,6]],'#c3cbd0',3);
@@ -480,6 +480,8 @@ const monsterShowTrucks=[
     decal:[-39,-29,-19].map(x=>[[x,-23],[x+6,-19],[x,-16]])},
 ];
 const monsterStadiumSnacks=[['🍿','popcorn'],['🍬','candy'],['🍭','cotton candy'],['🍕','pizza'],['🥤','Cola']];
+const monsterCrushCars=[{x:538,paint:'#8eb6c9'},{x:450,paint:'#e1b653'},{x:362,paint:'#b994bc'}];
+const monsterTunnelYs=[244,290,336],monsterCrushStart=13;
 const monsterTruckTurn=18,dragonEntrance=monsterTruckTurn*monsterShowTrucks.length;
 const dragonBreathTime=dragonEntrance+4,monsterShowEnd=dragonBreathTime+5;
 let monsterShowClock=0,monsterRemoteFlame=0;
@@ -522,6 +524,16 @@ function updateMonsterShow(dt){
   for(let i=1;i<monsterShowTrucks.length;i++){
     const start=i*monsterTruckTurn;
     if(before<start&&monsterShowClock>=start)sayMonsterShow('Here comes '+monsterShowTrucks[i].name+'!');
+  }
+  const turn=Math.floor(before/monsterTruckTurn);
+  const elapsed=before-turn*monsterTruckTurn;
+  if(turn<monsterShowTrucks.length&&elapsed>=monsterCrushStart&&elapsed+dt<monsterTruckTurn){
+    const oldPose=stadiumTruckPose(elapsed,monsterTunnelYs[turn%monsterTunnelYs.length]);
+    const newPose=stadiumTruckPose(elapsed+dt,monsterTunnelYs[turn%monsterTunnelYs.length]);
+    if(monsterCrushCars.some(car=>crushCarAmount(car,oldPose)<.4&&crushCarAmount(car,newPose)>=.4)){
+      tone(119,.15,'triangle',.07,0,40);
+      tone(202,.085,'sawtooth',.022,0,67);
+    }
   }
   if(before<dragonEntrance&&monsterShowClock>=dragonEntrance)sayMonsterShow('And now, the giant metal dragon!');
   if(before<monsterShowEnd&&monsterShowClock>=monsterShowEnd)sound('success');
@@ -583,38 +595,81 @@ function drawMonsterDragon(x,y,flame){
   }
   c.restore();
 }
+function stadiumTruckHeading(angle){
+  const side=Math.cos(angle);
+  return Math.sign(side||1)*Math.max(.38,Math.abs(side));
+}
+function crushCarAmount(car,pose){
+  if(!pose?.crush)return 0;
+  const frontTire=pose.x-24;
+  return Math.max(0,Math.min(1,(car.x+26-frontTire)/52));
+}
+function drawStadiumCrushCar(car,amount){
+  const y=391;
+  c.save();
+  c.translate(car.x,y);
+  c.scale(1+.11*amount,1-.74*amount);
+  circle(-17,-5,7,'#4e4949');circle(17,-5,7,'#4e4949');
+  c.fillStyle=car.paint;
+  c.beginPath();
+  c.moveTo(-28,-8);c.lineTo(-27,-19);c.lineTo(-15,-21);
+  c.lineTo(-9,-32);c.lineTo(9,-32);c.lineTo(19,-21);
+  c.lineTo(29,-18);c.lineTo(28,-8);c.closePath();c.fill();
+  c.strokeStyle='#55504c';c.lineWidth=2;c.stroke();
+  line([[-12,-21],[-6,-28],[7,-28],[15,-21]],'#e0edf0',4);
+  line([[-26,-12],[26,-12]],'#787067',2);
+  if(amount>.35)line([[10,-30],[3,-19],[9,-17],[4,-10]],'#605452',2);
+  c.restore();
+  if(amount>.18&&amount<.85&&!reduced.matches){
+    const puff=amount*16;
+    circle(car.x-17-puff,y-22-puff,5,'#edcf9e');
+    circle(car.x+17+puff,y-22-puff,6,'#edcf9e');
+    text('✦',car.x+9,y-29-puff,18,'#a96235');
+  }
+}
 function stadiumTruckPose(elapsed,tunnelY){
   const trackY=322,donutX=630,donutRadius=27,scale=.83;
   if(elapsed<3){
     const progress=elapsed/3;
     return {x:202+100*progress,y:tunnelY+(trackY-tunnelY)*progress,jump:0,scale};
   }
-  if(elapsed>=8&&elapsed<13){
+  if(elapsed>=8&&elapsed<monsterCrushStart){
     const spin=-Math.PI/2+3*Math.PI*(elapsed-8)/5;
-    const face=-Math.sin(spin);
-    const heading=Math.sign(face||1)*Math.max(.38,Math.abs(face));
+    const heading=stadiumTruckHeading(spin+Math.PI/2);
     return {x:donutX+donutRadius*Math.cos(spin),y:trackY+11+11*Math.sin(spin),jump:0,scale,heading,donut:true};
   }
-  const returning=elapsed>=13;
-  const progress=(elapsed-(returning?13:3))/5;
-  const x=returning?donutX-428*progress:302+(donutX-302)*progress;
-  const y=returning?trackY+22*Math.max(0,1-progress*5):trackY;
-  const rampStarts=returning?[277,427]:[363,513];
-  let jump=0;
-  for(const start of rampStarts){
-    if(x>start&&x<start+97)jump=55*Math.sin(Math.PI*(x-start)/97);
+  if(elapsed>=monsterCrushStart){
+    const progress=(elapsed-monsterCrushStart)/(monsterTruckTurn-monsterCrushStart);
+    const x=donutX-428*progress;
+    const rise=Math.max(0,...monsterCrushCars.map(car=>12*(1-Math.min(1,Math.abs(x-24-car.x)/36))));
+    return {x,y:344+15*Math.min(1,progress*10)-rise,jump:0,scale,heading:-1,crush:true};
   }
-  return {x,y:y-jump,jump,scale,heading:returning?-1:1};
+  const x=302+(donutX-302)*(elapsed-3)/5;
+  for(const [i,start] of [363,513].entries()){
+    if(x<=start||x>=start+97)continue;
+    const progress=(x-start)/97;
+    const angle=progress*Math.PI*2;
+    const jump=59*Math.sin(progress*Math.PI);
+    return {
+      x,y:trackY-jump,jump,scale,
+      heading:i&&!reduced.matches?stadiumTruckHeading(angle):1,
+      rotation:i ? .18*Math.sin(angle) : -angle,
+      trick:i?'360 spin!':'Backflip!',
+    };
+  }
+  return {x,y:trackY,jump:0,scale};
 }
 function drawMonsterStadium(){
   const clock=monsterShowClock;
   const turn=Math.min(monsterShowTrucks.length,Math.floor(clock/monsterTruckTurn));
-  const tunnelYs=[244,290,336];
+  const truck=monsterShowTrucks[turn],elapsed=clock-turn*monsterTruckTurn;
+  const pose=truck?stadiumTruckPose(elapsed,monsterTunnelYs[turn%monsterTunnelYs.length]):null;
   rect(153,140,554,263,'#dacaab');
   rect(160,145,540,33,'#475761');
-  const act=monsterShowTrucks[turn]?.name||(clock<monsterShowEnd?'Metal dragon finale':'Show complete!');
+  const trick=pose?.trick||(pose?.donut?'Donuts!':pose?.crush?'Car crush!':'');
+  const act=truck?truck.name+(trick?' · '+trick:''):(clock<monsterShowEnd?'Metal dragon finale':'Show complete!');
   text(act,430,167,23,'#fff4d4');
-  for(const [i,y] of tunnelYs.entries())drawMonsterTunnel(205,y,String(i+1));
+  for(const [i,y] of monsterTunnelYs.entries())drawMonsterTunnel(205,y,String(i+1));
   line([[243,379],[685,379]],'#a28b70',3);
   for(const ramp of [325,475]){
     c.beginPath();c.moveTo(ramp,358);c.lineTo(ramp+32,330);c.lineTo(ramp+48,330);c.lineTo(ramp+80,358);c.closePath();
@@ -625,9 +680,8 @@ function drawMonsterStadium(){
     const x=348+i*63;
     drawMonsterTruck({x,y:212,jump:0,scale:.43},0,monsterShowTrucks[i],i+1);
   }
-  if(turn<monsterShowTrucks.length){
-    const elapsed=clock-turn*monsterTruckTurn;
-    const pose=stadiumTruckPose(elapsed,tunnelYs[turn%tunnelYs.length]);
+  if(truck){
+    for(const car of monsterCrushCars)drawStadiumCrushCar(car,crushCarAmount(car,pose));
     c.save();c.beginPath();c.rect(216,181,484,218);c.clip();
     if(pose.donut){
       c.beginPath();c.ellipse(630,359,31,12,0,0,Math.PI*2);
@@ -637,7 +691,7 @@ function drawMonsterStadium(){
         for(let i=0;i<4;i++)circle(pose.x-pose.heading*(16+i*9),pose.y+26+3*dust,5+i*2,'#e2c8a3');
       }
     }
-    drawMonsterTruck(pose,elapsed,monsterShowTrucks[turn],turn+1);
+    drawMonsterTruck(pose,elapsed,truck,turn+1);
     c.restore();
   }else{
     const progress=Math.min(1,(clock-dragonEntrance)/4);
