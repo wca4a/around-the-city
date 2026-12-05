@@ -522,17 +522,19 @@ function drawMonsterTruck(pose,t,{
 function drawStuntRider(bike){c.save();c.translate(bike.x,bike.y);c.rotate(reduced.matches?0:-bike.jump*.003);line([[-12,-12],[-20,0],[-3,3]],'#344c65',7);line([[2,-13],[11,-3],[4,6]],'#476b8c',7);line([[-8,-18],[2,-35]],'#e1a74e',14);line([[1,-33],[12,-23],[24,-19]],'#e9b85f',6);line([[24,-19],[29,-18]],'#343b3d',5);line([[-3,3],[6,4]],'#343b3d',5);line([[4,6],[13,6]],'#343b3d',5);circle(4,-43,11,'#e7b344');rect(3,-48,13,8,'#374e60');line([[1,-36],[14,-36]],'#ece6d5',3);line([[-12,-25],[-1,-20]],'#fff0d2',3);c.restore()}
 function drawStuntShow(){rect(150,150,560,355,'#b9c9b2');rect(225,240,410,245,'#d7c6a2');text('STUNT SHOW',430,120,29);text('✈️   🚚   🏍️',430,145,22);for(const side of [170,665])for(let row=0;row<4;row++){rect(side-18,280+row*60,45,35,'#bfc4c4');person(side,292+row*60,0,false,['#d89a85','#83b6cf','#c9b4d6','#e5c870'][row])}for(const y of [365,450]){line([[240,y],[620,y]],'#947052',3);c.fillStyle='#a28b70';c.beginPath();c.moveTo(310,y);c.lineTo(345,y-35);c.lineTo(350,y);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(490,y);c.lineTo(495,y-35);c.lineTo(530,y);c.closePath();c.fill();c.stroke()}const showTime=reduced.matches?2:time;drawStuntMonster(showTime);const bike=stuntPose(showTime,'bike');drawCar({type:'motorcycle',x:bike.x,y:bike.y,color:'#83b6cf',speed:0,phase:showTime*8,face:1,tilt:reduced.matches?0:-bike.jump*.003});drawStuntRider(bike);drawStuntJet(showTime);drawStuntJet(showTime,.35);text('Watch from the seats · E / F to stand up',430,540,16);if(stuntDriver)drawStuntDriver(stuntDriver,p.x,p.y,'YOU');if(stuntWatching){drawFootballSpectator(p.x,p.y);text('YOU',p.x,p.y-45,13,'#267cb6')}}
 const monsterShowTrucks=[
-  {name:'Flame Fang',paint:'#b64136',trim:'#ffd16d',tire:'#8a3129',sidewall:'#e17740',
+  {name:'Flame Fang',number:1,paint:'#b64136',trim:'#ffd16d',tire:'#8a3129',sidewall:'#e17740',
     decal:[[[-42,-18],[-35,-23],[-28,-17],[-20,-23],[-12,-17],[-4,-22]]]},
-  {name:'Blue Thunder',paint:'#36689b',trim:'#d6f0ff',tire:'#264a8e',sidewall:'#61a8e2',
+  {name:'Boom Boom',number:7,paint:'#176e70',trim:'#ffe179',tire:'#234d50',sidewall:'#56ccba',
+    decal:[[[-43,-19],[-35,-20],[-37,-24],[-29,-22],[-25,-25],[-23,-21],[-15,-23],[-18,-18],[-12,-16],[-23,-16],[-27,-13],[-31,-17],[-43,-19]]]},
+  {name:'Blue Thunder',number:2,paint:'#36689b',trim:'#d6f0ff',tire:'#264a8e',sidewall:'#61a8e2',
     decal:[[[-40,-21],[-21,-21],[-28,-16],[-9,-20]]]},
-  {name:'Green Crusher',paint:'#4e7941',trim:'#daeb8c',tire:'#306044',sidewall:'#89bc61',
+  {name:'Green Crusher',number:3,paint:'#4e7941',trim:'#daeb8c',tire:'#306044',sidewall:'#89bc61',
     decal:[-42,-34,-26,-18].map(x=>[[x,-16],[x+5,-23]])},
-  {name:'Purple Vortex',paint:'#71488e',trim:'#e9bcff',tire:'#653280',sidewall:'#ad79d4',
+  {name:'Purple Vortex',number:4,paint:'#71488e',trim:'#e9bcff',tire:'#653280',sidewall:'#ad79d4',
     decal:[[[-42,-23],[-35,-17],[-28,-23],[-21,-17],[-14,-23],[-7,-17]]]},
-  {name:'Sunset Stomper',paint:'#ab542c',trim:'#ffe082',tire:'#a05023',sidewall:'#efa34d',
+  {name:'Sunset Stomper',number:5,paint:'#ab542c',trim:'#ffe082',tire:'#a05023',sidewall:'#efa34d',
     decal:[[[-43,-23],[-5,-23]],[[-40,-18],[-8,-18]]]},
-  {name:'Pink Rocket',paint:'#a93468',trim:'#ffe1f2',tire:'#9c3169',sidewall:'#e787be',
+  {name:'Pink Rocket',number:6,paint:'#a93468',trim:'#ffe1f2',tire:'#9c3169',sidewall:'#e787be',
     decal:[-39,-29,-19].map(x=>[[x,-23],[x+6,-19],[x,-16]])},
 ];
 const monsterStadiumSnacks=[['🍿','popcorn'],['🍬','candy'],['🍭','cotton candy'],['🍕','pizza'],['🥤','Cola']];
@@ -920,8 +922,8 @@ function drawMonsterStadium(){
     line([[ramp+10,352],[ramp+34,333],[ramp+46,333],[ramp+70,352]],'#efdbb5',3);
   }
   for(let i=0;i<turn;i++){
-    const x=348+i*63;
-    drawMonsterTruck({x,y:212,jump:0,scale:.43},0,monsterShowTrucks[i],i+1);
+    const finished=monsterShowTrucks[i],x=308+i*60;
+    drawMonsterTruck({x,y:212,jump:0,scale:.43},0,finished,finished.number);
   }
   if(truck){
     for(const car of monsterCrushCars)drawStadiumCrushCar(car,crushCarAmount(car,pose));
@@ -939,7 +941,7 @@ function drawMonsterStadium(){
         for(let i=0;i<4;i++)circle(pose.x-pose.heading*(16+i*9),pose.y+26+3*dust,5+i*2,'#e2c8a3');
       }
     }
-    drawMonsterTruck(pose,elapsed,truck,turn+1);
+    drawMonsterTruck(pose,elapsed,truck,truck.number);
     c.restore();
   }else{
     const progress=Math.min(1,(clock-dragonEntrance)/4);
